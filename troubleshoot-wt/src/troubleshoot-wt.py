@@ -242,16 +242,6 @@ def get_system_diagnostics():
             'network_io': dict(psutil.net_io_counters()._asdict()),
         }
     }
-    
-    # Get network interface details
-    try:
-        interfaces = {}
-        for interface, addrs in psutil.net_if_addrs().items():
-            interfaces[interface] = [addr._asdict() for addr in addrs]
-        diagnostics['network_interfaces'] = interfaces
-    except Exception as e:
-        diagnostics['network_interfaces_error'] = str(e)
-    
     return diagnostics
 
 def test_proxy_connectivity():
@@ -340,28 +330,9 @@ def get_process_info():
             'open_files': len(psutil.Process().open_files()),
             'connections': len(psutil.Process().connections()),
             'threads': psutil.Process().num_threads()
-        },
-        'related_processes': []
+        }
     }
-    
-    # Look for related processes (tcpdump, proxy-related, etc.)
-    try:
-        for proc in psutil.process_iter(['pid', 'name', 'cmdline', 'cpu_percent', 'memory_info']):
-            try:
-                if any(keyword in ' '.join(proc.info['cmdline'] or []).lower() 
-                      for keyword in ['tcpdump', 'proxy', 'squid', 'watchdog']):
-                    process_info['related_processes'].append({
-                        'pid': proc.info['pid'],
-                        'name': proc.info['name'],
-                        'cmdline': proc.info['cmdline'],
-                        'cpu_percent': proc.info['cpu_percent'],
-                        'memory_mb': proc.info['memory_info'].rss / (1024*1024) if proc.info['memory_info'] else 0
-                    })
-            except (psutil.NoSuchProcess, psutil.AccessDenied):
-                continue
-    except Exception as e:
-        process_info['related_processes_error'] = str(e)
-    
+        
     return process_info
 
 def get_scheduler_context():
